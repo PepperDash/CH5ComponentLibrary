@@ -7,6 +7,7 @@
 
 import { TSignalNonStandardTypeName } from "../types/core";
 import { Ch5SignalFactory } from "../ch5-signal-factory";
+import { getSignalOfType, toStandardTypeName } from "./signal-by-type";
 import { Ch5Signal } from "../ch5-signal";
 import {
     Ch5SignalErrorCallback,
@@ -24,51 +25,21 @@ import isNil from 'lodash/isNil';
 export function subscribeState(signalType: TSignalNonStandardTypeName, signalName: string,
                                callback: TAllSignalSubscriptionUpdateCallbacks,
                                errCallback?: Ch5SignalErrorCallback): string {
-    // The tslint comments provide a double purpose: to disable the linting error and to signal that the fallthrough was intentional.
     const csf = Ch5SignalFactory.getInstance();
-    let subId: string = '';
-    
+
     // check for join number signal name and append prefix if needed (ex: 200 => fb200, test22 => test22)
     signalName = Ch5Signal.getSubscriptionSignalName(signalName);
-    
-    switch (signalType.toLowerCase()) {
-        case 'b': // tslint:disable-line:no-switch-case-fall-through
-        case 'boolean':
-            const bSig = csf.getBooleanSignal(signalName);
-            if (!isNil(bSig)) {
-                subId = bSig.subscribe(callback as Ch5SignalUpdateCallback<boolean>,
-                    errCallback as Ch5SignalUpdateCallback<boolean>);
-            }
-            break;
-        case 'n': // tslint:disable-line:no-switch-case-fall-through
-        case 'number': // tslint:disable-line:no-switch-case-fall-through
-        case 'numeric':
-            const nSig = csf.getNumberSignal(signalName);
-            if (!isNil(nSig)) {
-                subId = nSig.subscribe(callback as Ch5SignalUpdateCallback<number>,
-                    errCallback as Ch5SignalUpdateCallback<number>);
-            }
-            break;
-        case 's': // tslint:disable-line:no-switch-case-fall-through
-        case 'string':
-            const sSig = csf.getStringSignal(signalName);
-            if (!isNil(sSig)) {
-                subId = sSig.subscribe(callback as Ch5SignalUpdateCallback<string>,
-                    errCallback as Ch5SignalUpdateCallback<string>);
-            }
-            break;
-        case 'o': // tslint:disable-line:no-switch-case-fall-through
-        case 'object':
-            const oSig = csf.getObjectSignal(signalName);
-            if (!isNil(oSig)) {
-                subId = oSig.subscribe(callback as Ch5SignalUpdateCallback<object>,
-                    errCallback as Ch5SignalUpdateCallback<object>);
-            }
-            break;
-        default:
-            if (!isNil(errCallback)) {
-                errCallback(`Signal: ${signalName}, has unsupported type: ${signalType}`);
-            }
+
+    const type = toStandardTypeName(signalType);
+    if (type === undefined) {
+        if (!isNil(errCallback)) {
+            errCallback(`Signal: ${signalName}, has unsupported type: ${signalType}`);
+        }
+        return '';
     }
-    return subId;
+    const sig = getSignalOfType(csf, type, signalName);
+    if (isNil(sig)) {
+        return '';
+    }
+    return sig.subscribe(callback as Ch5SignalUpdateCallback<any>, errCallback as Ch5SignalUpdateCallback<any>);
 }
