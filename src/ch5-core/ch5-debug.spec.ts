@@ -89,11 +89,26 @@ describe('Ch5Debug', () => {
         expect(C.Ch5Debug.shouldDisplay('Ch5Resync')).toBe(false);
     });
 
-    // Known quirk: the log level entry is switched like every other key
-    it('enableAll and disableAll set every key, including the log level', () => {
+    it('enableAll and disableAll set every on/off key and leave the log level alone', () => {
+        const LEVEL_KEY = C.Ch5Debug.DEBUG_MESSAGE_FILTER_LEVEL_KEY;
+        const level = C.Ch5Debug.getConfigKeyValue(LEVEL_KEY);
+        const switches = DEFAULT_KEYS.filter(key => key !== LEVEL_KEY);
+        expect(switches).toHaveLength(DEFAULT_KEYS.length - 1);
+
         C.Ch5Debug.enableAll();
-        DEFAULT_KEYS.forEach(key => expect(C.Ch5Debug.getConfigKeyValue(key), key).toBe(true));
+        switches.forEach(key => expect(C.Ch5Debug.getConfigKeyValue(key), key).toBe(true));
+        expect(C.Ch5Debug.getConfigKeyValue(LEVEL_KEY)).toBe(level);
+
         C.Ch5Debug.disableAll();
-        DEFAULT_KEYS.forEach(key => expect(C.Ch5Debug.getConfigKeyValue(key), key).toBe(false));
+        switches.forEach(key => expect(C.Ch5Debug.getConfigKeyValue(key), key).toBe(false));
+        expect(C.Ch5Debug.getConfigKeyValue(LEVEL_KEY)).toBe(level);
+    });
+
+    it('enableAll and disableAll leave text entries of a loaded configuration alone', () => {
+        C.Ch5Debug.loadConfig({ mine: false, 'Logger.messagesFilter.source': 'ch5-button' });
+        C.Ch5Debug.enableAll();
+        expect(C.Ch5Debug.getConfig()).toEqual({ mine: true, 'Logger.messagesFilter.source': 'ch5-button' });
+        C.Ch5Debug.disableAll();
+        expect(C.Ch5Debug.getConfig()).toEqual({ mine: false, 'Logger.messagesFilter.source': 'ch5-button' });
     });
 });
