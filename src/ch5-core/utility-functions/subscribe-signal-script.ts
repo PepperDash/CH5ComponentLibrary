@@ -37,6 +37,7 @@ export function unsubscribeStateScript(subKey: string) {
     subscribeStateScriptSigSubs[subKey].forEach((item: TSigNameTypeSub) => {
         unsubscribeState(item.sigType, item.sigName, item.sigSub);
     });
+    delete subscribeStateScriptSigSubs[subKey];
 }
 
 /**
@@ -110,6 +111,8 @@ export function subscribeStateScript(signalScript: string,
 function _callbackForSignalScriptOnSignalUpdate(signalTokens: Set<string>,
     scriptTemplate: string, defaultValue: string): string {
     let processedTemplate = scriptTemplate;
+    // the template with the values as they are; only compared with the default value, never run
+    let plainTemplate = scriptTemplate;
 
     const sigTokensIterator = signalTokens.values();
     let item: any = sigTokensIterator.next();
@@ -121,21 +124,38 @@ function _callbackForSignalScriptOnSignalUpdate(signalTokens: Set<string>,
         sigName = joinsList.join(".");
         const sigVal = getState(sigType as TSignalNonStandardTypeName, sigName);
         if (sigVal === null) {
-            processedTemplate = defaultValue;
-            break;
-        } else {
-            processedTemplate = processedTemplate.replace(
-                new RegExp('\\{\\{' + item.value + '\\}\\}', 'g'), sigVal as string);
+            return defaultValue;
         }
+        const token = '{{' + item.value + '}}';
+        processedTemplate = processedTemplate.split(token).join(_signalValueAsScriptText(sigVal));
+        plainTemplate = plainTemplate.split(token).join(String(sigVal));
 
         item = sigTokensIterator.next();
     }
 
-    if (defaultValue !== processedTemplate) {
+    if (defaultValue !== plainTemplate) {
         // interpret the js from the scriptTemplate string
         processedTemplate = (new Function("return " + processedTemplate))();
+    } else {
+        processedTemplate = plainTemplate;
     }
 
     return processedTemplate;
 
+}
+
+/**
+ * The text that stands in for a signal value in the script.
+ *
+ * Numbers and booleans are written as they are. In any other value every character except letters and digits is
+ * written as a \uXXXX escape. Inside a string in the script that gives back the original character, so the value
+ * shows up unchanged. Outside a string the value can be no more than a single name or number: it cannot contain
+ * an operator, a bracket, a quote or a space, so whatever a signal holds cannot run as code.
+ */
+function _signalValueAsScriptText(sigVal: any): string {
+    if (typeof sigVal === 'number' || typeof sigVal === 'boolean') {
+        return String(sigVal);
+    }
+    return String(sigVal).replace(/[^A-Za-z0-9]/g,
+        (ch: string) => '\\u' + ('0000' + ch.charCodeAt(0).toString(16)).slice(-4));
 }
