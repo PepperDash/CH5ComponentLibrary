@@ -32,13 +32,28 @@ export class Ch5TranslationUtility {
 		return translationFactory.translator;
 	}
 
+	/**
+	 * Makes a delimiter safe to use inside a regular expression
+	 */
+	private static escapeForRegExp(key: string): string {
+		return key.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
+	}
+
+	/**
+	 * A whole value of the form <begin delimiter><identifier><end delimiter>.
+	 * The identifier starts with a letter or digit, followed by letters, digits, underscores and dots.
+	 */
+	private identifierPattern(): RegExp {
+		return new RegExp(`^${this.translatorBeginKey}[a-zA-Z0-9][a-zA-Z0-9_.]*${this.translatorEndKey}$`);
+	}
+
 	public valuesToTranslation(valueToTranslation: string) {
-		const patternIdentifier = new RegExp(`^${this.translatorBeginKey}[a-zA-Z0-9][a-zA-Z0-9_.]*[^_.]${this.translatorEndKey}$`);
+		const patternIdentifier = this.identifierPattern();
 		return valueToTranslation.match(patternIdentifier);
 	}
 
 	public hasMultipleIdentifiers(valueToTranslation: string) {
-		const patternIdentifier = new RegExp(`^${this.translatorBeginKey}[a-zA-Z0-9][a-zA-Z0-9_.]*[^_.]${this.translatorEndKey}$`);
+		const patternIdentifier = this.identifierPattern();
 		if (valueToTranslation.match(patternIdentifier) &&
 			(valueToTranslation.match(patternIdentifier) as RegExpExecArray).length > 1) {
 			return true;
@@ -47,13 +62,13 @@ export class Ch5TranslationUtility {
 	}
 
 	public isTranslationIdentifier(value: string) {
-		const patternIdentifier = new RegExp(`^${this.translatorBeginKey}[a-zA-Z0-9][a-zA-Z0-9_.]*[^_.]${this.translatorEndKey}$`);
+		const patternIdentifier = this.identifierPattern();
 		const pattern = patternIdentifier;
 		return pattern.test(value);
 	}
 
 	public stripDownTranslationCharacters(value: string) {
-		const pattern = new RegExp("^(\\" + this.translatorBeginKey + ")([a-zA-Z0-9\\._]+)(\\" + this.translatorEndKey + ")$",)
+		const pattern = new RegExp("^(" + this.translatorBeginKey + ")([a-zA-Z0-9\\._]+)(" + this.translatorEndKey + ")$")
 		let translatedCharacters: string = '';
 		if (pattern.exec(value) && (pattern.exec(value) as RegExpExecArray).length > 0) {
 			translatedCharacters = (pattern.exec(value) as RegExpExecArray)[2] as string;
@@ -63,7 +78,7 @@ export class Ch5TranslationUtility {
 
 	public set translatorBeginKey(key: string) {
 		if (key !== null && key !== undefined) {
-			this._translatorBeginKey = key.split('').join('\\');
+			this._translatorBeginKey = Ch5TranslationUtility.escapeForRegExp(key);
 		}
 	}
 
@@ -73,7 +88,7 @@ export class Ch5TranslationUtility {
 
 	public set translatorEndKey(key: string) {
 		if (key !== null && key !== undefined) {
-			this._translatorEndKey = key.split('').join('\\');
+			this._translatorEndKey = Ch5TranslationUtility.escapeForRegExp(key);
 		}
 	}
 

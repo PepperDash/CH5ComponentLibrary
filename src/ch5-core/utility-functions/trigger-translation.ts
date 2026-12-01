@@ -17,7 +17,8 @@ export function triggerTranslation(language?: string) {
     changedLanguage = language as string;
   }
 
-  if (languageChangedSig !== null) {
+  // nothing to announce when neither the translator nor the caller knows the language
+  if (languageChangedSig !== null && changedLanguage !== undefined && changedLanguage !== null) {
     languageChangedSig.publish(changedLanguage as string);
   }
 }
