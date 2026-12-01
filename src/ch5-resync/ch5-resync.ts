@@ -138,7 +138,7 @@ export class Ch5Resync {
     private resetRemainingStates(): void {
         this.startOfUpdateCounter = 0;
 
-        if (this.startOfUpdateCounter !== undefined) {
+        if (this.startOfUpdateTimer !== undefined) {
             window.clearTimeout(this.startOfUpdateTimer as number);
             this.startOfUpdateTimer = undefined;
         }
