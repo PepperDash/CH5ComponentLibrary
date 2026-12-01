@@ -7,45 +7,20 @@
 
 import {TSignalNonStandardTypeName, TSignalValue} from "../types/core";
 import {Ch5SignalFactory} from "../ch5-signal-factory";
+import {getSignalOfType, toStandardTypeName} from "./signal-by-type";
 
 /**
  * Utility function that publishes a signal value
  */
 export function publishEvent(signalType:TSignalNonStandardTypeName, signalName:string, value:TSignalValue):void {
-    /** The tslint comments provide a double purpose: to disable the linting error and to signal that the fallthrough was
-     * intentional
-     */
     const csf = Ch5SignalFactory.getInstance();
 
-    switch (signalType.toLowerCase()) {
-        case 'b': // tslint:disable-line:no-switch-case-fall-through
-        case 'boolean':
-            const bSig = csf.getBooleanSignal(signalName);
-            if ( null !== bSig ) {
-                bSig.publish(value as boolean);
-            }
-            break;
-        case 'n': // tslint:disable-line:no-switch-case-fall-through
-        case 'number': // tslint:disable-line:no-switch-case-fall-through
-        case 'numeric':
-            const nSig = csf.getNumberSignal(signalName);
-            if ( null !== nSig ){
-                nSig.publish(value as number);
-            }
-            break;
-        case 's': // tslint:disable-line:no-switch-case-fall-through
-        case 'string':
-            const sSig = csf.getStringSignal(signalName);
-            if ( null !== sSig){
-                sSig.publish(value as string);
-            }
-            break;
-        case 'o': // tslint:disable-line:no-switch-case-fall-through
-        case 'object':
-            const oSig = csf.getObjectSignal(signalName);
-            if ( null !== oSig ) {
-                oSig.publish(value as object);
-            }
-            break;
+    const type = toStandardTypeName(signalType);
+    if (type === undefined) {
+        return;
+    }
+    const sig = getSignalOfType(csf, type, signalName);
+    if (null !== sig) {
+        sig.publish(value);
     }
 }

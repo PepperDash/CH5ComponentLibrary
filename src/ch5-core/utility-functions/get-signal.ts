@@ -7,54 +7,36 @@
 
 import {TSignalNonStandardTypeName, TSignalValue} from "../types/core";
 import {Ch5SignalFactory} from "../ch5-signal-factory";
+import {getSignalOfType, toStandardTypeName} from "./signal-by-type";
 import {Ch5Signal} from "../ch5-signal";
 
 /**
  * Utility function that returns the current value of a signal, or a default value.
  */
 export function getState(signalType:TSignalNonStandardTypeName, signalName:string, defaultValue?:TSignalValue):TSignalValue|null {
-    /** The tslint comments provide a double purpose: to disable the linting error and to signal that the fallthrough was
-     * intentional
-     */
-    let sigVal:TSignalValue|null = null;
-
-    switch (signalType.toLowerCase()) {
-        case 'b': // tslint:disable-line:no-switch-case-fall-through
-        case 'boolean':
-            if (typeof defaultValue !== 'undefined') {
-                sigVal = getBooleanSignalValue(signalName, defaultValue as boolean);
-            } else {
-                sigVal = getBooleanSignalValue(signalName);
-            }
-            break;
-        case 'n': // tslint:disable-line:no-switch-case-fall-through
-        case 'number': // tslint:disable-line:no-switch-case-fall-through
-        case 'numeric':
-            if (typeof defaultValue !== 'undefined') {
-                sigVal = getNumericSignalValue(signalName, defaultValue as number);
-            } else {
-                sigVal = getNumericSignalValue(signalName);
-            }
-            break;
-        case 's': // tslint:disable-line:no-switch-case-fall-through
-        case 'string':
-            if (typeof defaultValue !== 'undefined') {
-                sigVal = getStringSignalValue(signalName, defaultValue as string);
-            } else {
-                sigVal = getStringSignalValue(signalName);
-            }
-            break;
-        case 'o': // tslint:disable-line:no-switch-case-fall-through
-        case 'object':
-            if (typeof defaultValue !== 'undefined') {
-                sigVal = getObjectSignalValue(signalName, defaultValue as object);
-            } else {
-                sigVal = getObjectSignalValue(signalName);
-            }
-            break;
+    const type = toStandardTypeName(signalType);
+    if (type === undefined) {
+        return null;
     }
 
-    return sigVal;
+    const csf = Ch5SignalFactory.getInstance();
+
+    let retVal: TSignalValue|null = null;
+
+    if (typeof defaultValue !== "undefined"
+        && null !== defaultValue) {
+        retVal = defaultValue;
+    }
+
+    // augment signal name in case of join numbers
+    signalName = Ch5Signal.getSubscriptionSignalName(signalName);
+
+    const sig = getSignalOfType(csf, type, signalName, false);
+    if (null !== sig && sig.hasChangedSinceInit()) {
+        retVal = sig.value;
+    }
+
+    return retVal;
 }
 
 /**
@@ -63,24 +45,7 @@ export function getState(signalType:TSignalNonStandardTypeName, signalName:strin
  * If the signal does not exist or has not been changed it returns null (or the value contained in the defaultValue param)
  */
 export function getBooleanSignalValue(signalName:string, defaultValue?:boolean):boolean|null {
-    const csf = Ch5SignalFactory.getInstance();
-
-    let retVal: boolean|null = null;
-
-    if (typeof defaultValue !== "undefined"
-        && null !== defaultValue) {
-        retVal = defaultValue;
-    }
-
-    // augment signal name in case of join numbers
-    signalName = Ch5Signal.getSubscriptionSignalName(signalName);
-
-    const booleanSig = csf.getBooleanSignal(signalName, false);
-    if (null !== booleanSig && booleanSig.hasChangedSinceInit()) {
-        retVal = booleanSig.value;
-    }
-
-    return retVal;
+    return getState('boolean', signalName, defaultValue) as boolean|null;
 }
 
 /**
@@ -89,24 +54,7 @@ export function getBooleanSignalValue(signalName:string, defaultValue?:boolean):
  * If the signal does not exist or has not been changed it returns null (or the value contained in the defaultValue param)
  */
 export function getNumericSignalValue(signalName: string, defaultValue?: number): number|null {
-    const csf = Ch5SignalFactory.getInstance();
-
-    let retVal: number|null = null;
-
-    if (typeof defaultValue !== "undefined"
-        && null !== defaultValue) {
-        retVal = defaultValue;
-    }
-
-    // augment signal name in case of join numbers
-    signalName = Ch5Signal.getSubscriptionSignalName(signalName);
-
-    const numberSig = csf.getNumberSignal(signalName, false);
-    if (null !== numberSig && numberSig.hasChangedSinceInit()) {
-        retVal = numberSig.value;
-    }
-
-    return retVal;
+    return getState('number', signalName, defaultValue) as number|null;
 }
 
 /**
@@ -115,25 +63,7 @@ export function getNumericSignalValue(signalName: string, defaultValue?: number)
  * If the signal does not exist or has not been changed it returns null (or the value contained in the defaultValue param)
  */
 export function getStringSignalValue(signalName: string, defaultValue?: string): string|null {
-    const csf = Ch5SignalFactory.getInstance();
-
-    let retVal: string|null = null;
-
-    if (typeof defaultValue !== "undefined"
-        && null !== defaultValue) {
-        retVal = defaultValue;
-    }
-
-    // augment signal name in case of join numbers
-    signalName = Ch5Signal.getSubscriptionSignalName(signalName);
-
-    const stringSig = csf.getStringSignal(signalName, false);
-
-    if (null !== stringSig && stringSig.hasChangedSinceInit()) {
-        retVal = stringSig.value;
-    }
-
-    return retVal;
+    return getState('string', signalName, defaultValue) as string|null;
 }
 
 /**
@@ -142,23 +72,5 @@ export function getStringSignalValue(signalName: string, defaultValue?: string):
  * If the signal does not exist or has not been changed it returns null (or the value contained in the defaultValue param)
  */
 export function getObjectSignalValue(signalName: string, defaultValue?: object): object|null {
-    const csf = Ch5SignalFactory.getInstance();
-
-    let retVal: object|null = null;
-
-    if (typeof defaultValue !== "undefined"
-        && null !== defaultValue) {
-        retVal = defaultValue;
-    }
-
-    // augment signal name in case of join numbers
-    signalName = Ch5Signal.getSubscriptionSignalName(signalName);
-
-    const objSig = csf.getObjectSignal(signalName, false);
-
-    if (null !== objSig && objSig.hasChangedSinceInit()) {
-        retVal = objSig.value;
-    }
-
-    return retVal;
+    return getState('object', signalName, defaultValue) as object|null;
 }

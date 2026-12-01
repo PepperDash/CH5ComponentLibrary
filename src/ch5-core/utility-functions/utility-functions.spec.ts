@@ -89,6 +89,21 @@ describe('utility functions', () => {
             expect(() => C.unsubscribeState('b', 'sig', 'nope')).not.toThrow();
             expect(() => C.unsubscribeState('x' as any, 'sig', 'nope')).not.toThrow();
         });
+        it('unsubscribeState creates the signal when it does not exist yet, getState does not', () => {
+            const factory = C.Ch5SignalFactory.getInstance();
+            (['b', 'n', 's', 'o'] as const).forEach(type => {
+                C.getState(type, 'never.seen');
+                C.unsubscribeState(type, 'never.seen.either', 'nope');
+            });
+            expect(factory.getBooleanSignal('never.seen', false)).toBeNull();
+            expect(factory.getNumberSignal('never.seen', false)).toBeNull();
+            expect(factory.getStringSignal('never.seen', false)).toBeNull();
+            expect(factory.getObjectSignal('never.seen', false)).toBeNull();
+            expect(factory.getBooleanSignal('never.seen.either', false)).not.toBeNull();
+            expect(factory.getNumberSignal('never.seen.either', false)).not.toBeNull();
+            expect(factory.getStringSignal('never.seen.either', false)).not.toBeNull();
+            expect(factory.getObjectSignal('never.seen.either', false)).not.toBeNull();
+        });
     });
 
     describe('publishEvent', () => {
@@ -110,6 +125,11 @@ describe('utility functions', () => {
     });
 
     describe('getState and the typed getters', () => {
+        it('getState does not look at the name when the type is unknown', () => {
+            expect(C.getState('x' as any, Symbol('q') as any)).toBeNull();
+            expect(() => C.getState('b', Symbol('q') as any)).toThrow(TypeError);
+        });
+
         it('returns null for a signal that does not exist, without creating it', () => {
             expect(C.getState('b', 'nope')).toBeNull();
             expect(C.getState('n', 'nope')).toBeNull();
