@@ -109,6 +109,18 @@ describe('Ch5Emulator', () => {
             expect(C.getState('b', 'done')).toBe(true);
         });
 
+        it.each([
+            ['b', true, true],
+            ['n', 7, 7],
+            ['s', 'seven', 'seven'],
+            ['o', { a: 7 }, { a: 7 }],
+        ])('hand the new value of a %s event to "link" actions', (type, value, expected) => {
+            load([{ type, event: 'in', trigger: '&change', actions: [{ state: 'out', type, logic: 'link' }] }]);
+            C.publishEvent(type as any, 'in', value);
+            vi.advanceTimersByTime(ACTION_DELAY);
+            expect(C.getState(type as any, 'out')).toEqual(expected);
+        });
+
         it('with the "&change" trigger fire whenever the value differs from the previous one', () => {
             load([{ type: 's', event: 'text', trigger: '&change', actions: [{ state: 'count', type: 'n', logic: 'increment' }] }]);
             vi.advanceTimersByTime(ACTION_DELAY);

@@ -8,7 +8,6 @@
 import * as core from '../ch5-core/index';
 import { Ch5Signal, Ch5SignalBridge, Ch5SignalFactory } from "../ch5-core";
 import { TActionLogic, TSignalNonStandardTypeName, TSignalValue, TRepeatDigitalSignalValue } from "../ch5-core";
-import { Ch5SignalUpdateCallback } from '../ch5-core/types/callbacks';
 import { TCh5Signal } from '../ch5-core/types/signal.type';
 import isNull from 'lodash/isNull';
 import isUndefined from 'lodash/isUndefined';
@@ -95,7 +94,6 @@ export class Ch5Emulator {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     private processCue(cue: IEmulatorCue, index: number) {
         let cueSignal: Ch5Signal<boolean> | Ch5Signal<number> | Ch5Signal<string> | Ch5Signal<object> | null;
-        let cueSigSubUpdate: Ch5SignalUpdateCallback<boolean> | Ch5SignalUpdateCallback<number> | Ch5SignalUpdateCallback<string> | Ch5SignalUpdateCallback<object>;
 
         if (isUndefined(cue.event)) {
             throw new Error('Property "event" is not set in cue.');
@@ -106,83 +104,47 @@ export class Ch5Emulator {
         }
         const cueSignalName = cue.event;
 
-        // TODO try and find a better way of writing this ( maybe using a generic method )
+        let cueTypeName: string;
         switch (cue.type) {
             case 'b': // ts-lint:disable-line:no-switch-case-fall-through
             case 'boolean':
                 cueSignal = Ch5SignalFactory.getInstance().getBooleanSignal(cueSignalName);
-                if (!isNull(cueSignal)) {
-                    cueSigSubUpdate = (newCueSignalValue: boolean) => {
-                        const em = Ch5Emulator.getInstance();
-
-                        if (!isNull(em) && em.isTriggered(cue.trigger, newCueSignalValue, cueSignal)) {
-                            cue.actions.forEach((actionItem: IEmulatorAction, actionIndex: number, actionArray: IEmulatorAction[]) => {
-                                em.processAction(actionItem, actionIndex, actionArray, newCueSignalValue);
-                            });
-                        }
-                    };
-                    cueSignal.subscribe(cueSigSubUpdate);
-                } else {
-                    throw new Error(`Error processing boolean type signal named ${cueSignalName}`);
-                }
+                cueTypeName = 'boolean';
                 break;
             case 's':  // ts-lint:disable-line:no-switch-case-fall-through
             case 'string':
                 cueSignal = Ch5SignalFactory.getInstance().getStringSignal(cueSignalName);
-                if (!isNull(cueSignal)) {
-                    cueSigSubUpdate = (newCueSignalValue: string) => {
-                        const em = Ch5Emulator.getInstance();
-                        if (!isNull(em) && em.isTriggered(cue.trigger, newCueSignalValue, cueSignal)) {
-                            cue.actions.forEach((actionItem: IEmulatorAction, actionIndex: number, actionArray: IEmulatorAction[]) => {
-                                em.processAction(actionItem, actionIndex, actionArray, newCueSignalValue);
-                            });
-                        }
-                    };
-                    cueSignal.subscribe(cueSigSubUpdate);
-                } else {
-                    throw new Error(`Error processing string type signal named ${cueSignalName}`);
-                }
+                cueTypeName = 'string';
                 break;
             case 'n':  // ts-lint:disable-line:no-switch-case-fall-through
             case 'numeric': // ts-lint:disable-line:no-switch-case-fall-through
             case 'number':
                 cueSignal = Ch5SignalFactory.getInstance().getNumberSignal(cueSignalName);
-                if (!isNull(cueSignal)) {
-                    cueSigSubUpdate = (newCueSignalValue: number) => {
-                        const em = Ch5Emulator.getInstance();
-                        if (!isNull(em) && em.isTriggered(cue.trigger, newCueSignalValue, cueSignal)) {
-                            cue.actions.forEach((actionItem: IEmulatorAction, actionIndex: number, actionArray: IEmulatorAction[]) => {
-                                em.processAction(actionItem, actionIndex, actionArray, newCueSignalValue);
-                            });
-                        }
-                    };
-                    cueSignal.subscribe(cueSigSubUpdate);
-                } else {
-                    throw new Error(`Error processing numeric type signal named ${cueSignalName}`);
-                }
+                cueTypeName = 'numeric';
                 break;
             case 'o':  // ts-lint:disable-line:no-switch-case-fall-through
             case 'object':
                 cueSignal = Ch5SignalFactory.getInstance().getObjectSignal(cueSignalName);
-                if (!isNull(cueSignal)) {
-                    cueSigSubUpdate = (newCueSignalValue: object) => {
-                        const em = Ch5Emulator.getInstance();
-                        if (!isNull(em) && em.isTriggered(cue.trigger, newCueSignalValue, cueSignal)) {
-                            cue.actions.forEach((actionItem: IEmulatorAction, actionIndex: number, actionArray: IEmulatorAction[]) => {
-                                em.processAction(actionItem, actionIndex, actionArray, newCueSignalValue);
-                            });
-                        }
-                    };
-                    cueSignal.subscribe(cueSigSubUpdate);
-                } else {
-                    throw new Error(`Error processing object type signal named ${cueSignalName}`);
-                }
+                cueTypeName = 'object';
                 break;
             default:
                 throw new Error(`Invalid cue type: ${cue.type}`);
-            // break;
         }
 
+        if (isNull(cueSignal)) {
+            throw new Error(`Error processing ${cueTypeName} type signal named ${cueSignalName}`);
+        }
+
+        const cueSigSubUpdate = (newCueSignalValue: boolean | number | string | object) => {
+            const em = Ch5Emulator.getInstance();
+
+            if (!isNull(em) && em.isTriggered(cue.trigger, newCueSignalValue, cueSignal)) {
+                cue.actions.forEach((actionItem: IEmulatorAction, actionIndex: number, actionArray: IEmulatorAction[]) => {
+                    em.processAction(actionItem, actionIndex, actionArray, newCueSignalValue);
+                });
+            }
+        };
+        (cueSignal as Ch5Signal<any>).subscribe(cueSigSubUpdate);
     }
 
     public isTriggered(trigger: boolean | number | string | object,
