@@ -176,7 +176,9 @@ export class Ch5SignalBridge {
                     break;
                 case 'object': // tslint:disable-line:no-switch-case-fall-through
                 default:
-                    webkit.messageHandlers.bridgeUnsubscribeStringSignalFromNative.postMessage(this.createPMParam(signalName));
+                    if (typeof (webkit.messageHandlers.bridgeUnsubscribeObjectSignalFromNative) !== 'undefined') {
+                        webkit.messageHandlers.bridgeUnsubscribeObjectSignalFromNative.postMessage(this.createPMParam(signalName));
+                    }
                     break;
             }
         }
@@ -189,9 +191,14 @@ export class Ch5SignalBridge {
      */
     public publish(signalName: string, value: boolean | number | string | object | TRepeatDigitalSignalValue): void {
         const dbgKey = 'Ch5SignalBridge.publish';
-        Ch5Debug.info(dbgKey, '"' + signalName + '":' + value);
 
         const valueType: string = typeof (value);
+        if (this._localPublishers[valueType] === undefined) {
+            // undefined, functions, symbols and the like cannot be sent to the native side
+            Ch5Debug.info(dbgKey, 'ignored "' + signalName + '": no way to send a value of type ' + valueType);
+            return;
+        }
+        Ch5Debug.info(dbgKey, '"' + signalName + '":' + value);
         // only one publisher.  unsubscribe if local publisher
         this.unsubscribe(signalName, valueType);
         this._localPublishers[valueType].add(signalName);

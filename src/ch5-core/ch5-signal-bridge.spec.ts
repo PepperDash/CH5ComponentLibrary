@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { installJSInterface, installWebkit, installWebXPanel, loadLib, resetGlobals } from '../test-helpers';
 
+/** How often each function of the native interface has been called; the library sends a heartbeat response while loading */
+const sendCalls = (native: Record<string, { mock: { calls: unknown[] } }>) =>
+    Object.keys(native).map(name => native[name].mock.calls.length);
+
 describe('Ch5SignalBridge (sending to the native side)', () => {
 
     afterEach(() => {
@@ -101,6 +105,32 @@ describe('Ch5SignalBridge (sending to the native side)', () => {
             expect(wk.bridgeSendObjectToNative.postMessage).toHaveBeenCalledWith('{"signal":"room.info","value":{"a":1}}');
         });
 
+        it('unsubscribes each type through its own handler when the bridge is used directly', async () => {
+            const wk = installWebkit();
+            const C = (await loadLib()).CrComLib;
+            const bridge = new C.Ch5SignalBridge();
+            const types = ['Boolean', 'Integer', 'String', 'Object'];
+            ['boolean', 'number', 'string', 'object'].forEach((type, index) => {
+                bridge.subscribe('sig', type as any);
+                bridge.unsubscribe('sig', type);
+                types.forEach((name, handlerIndex) => {
+                    const handler = wk[`bridgeUnsubscribe${name}SignalFromNative`].postMessage;
+                    expect(handler, `${type} -> ${name}`).toHaveBeenCalledTimes(handlerIndex <= index ? 1 : 0);
+                });
+            });
+            expect(wk.bridgeUnsubscribeObjectSignalFromNative.postMessage).toHaveBeenCalledWith('{"signal":"sig"}');
+        });
+
+        it('skips the object unsubscribe when the container has no handler for it', async () => {
+            const wk = installWebkit();
+            delete wk.bridgeUnsubscribeObjectSignalFromNative;
+            const C = (await loadLib()).CrComLib;
+            const bridge = new C.Ch5SignalBridge();
+            bridge.subscribe('sig', 'object');
+            expect(() => bridge.unsubscribe('sig', 'object')).not.toThrow();
+            expect(wk.bridgeUnsubscribeStringSignalFromNative.postMessage).not.toHaveBeenCalled();
+        });
+
         it('never posts to the subscribe or unsubscribe handlers', async () => {
             const wk = installWebkit();
             const C = (await loadLib()).CrComLib;
@@ -151,13 +181,37 @@ describe('Ch5SignalBridge (sending to the native side)', () => {
         });
     });
 
-    describe('known quirks', () => {
-        // typeof undefined is used as a lookup key into a table that only has boolean/number/string/object
-        it('throws when an undefined value is published', async () => {
+    describe('values that cannot be sent', () => {
+        it('does not throw and sends nothing when an undefined value is published', async () => {
+            const js = installJSInterface();
             const C = (await loadLib()).CrComLib;
-            expect(() => C.publishEvent('s', 'a', undefined as any)).toThrow(TypeError);
+            const sentBefore = sendCalls(js);
+            expect(() => C.publishEvent('s', 'a', undefined as any)).not.toThrow();
+            expect(() => C.publishEvent('o', 'a', (() => undefined) as any)).not.toThrow();
+            expect(() => C.publishEvent('s', 'a', Symbol('x') as any)).not.toThrow();
+            expect(() => new C.Ch5SignalBridge().publish('a', Symbol('x') as any)).not.toThrow();
+            expect(sendCalls(js)).toEqual(sentBefore);
         });
 
+        it('sends nothing to the iOS container either', async () => {
+            const wk = installWebkit();
+            const C = (await loadLib()).CrComLib;
+            const posted = () => Object.keys(wk).map(name => wk[name].postMessage.mock.calls.length);
+            const postedBefore = posted();
+            expect(() => C.publishEvent('s', 'a', undefined as any)).not.toThrow();
+            expect(posted()).toEqual(postedBefore);
+        });
+
+        it('keeps sending supported values for the same signal afterwards', async () => {
+            const js = installJSInterface();
+            const C = (await loadLib()).CrComLib;
+            C.publishEvent('s', 'a', undefined as any);
+            C.publishEvent('s', 'a', 'x');
+            expect(js.bridgeSendStringToNative).toHaveBeenCalledWith('a', 'x');
+        });
+    });
+
+    describe('known quirks', () => {
         it('sends null as the JSON string "null" through the object function', async () => {
             const js = installJSInterface();
             const C = (await loadLib()).CrComLib;

@@ -42,15 +42,25 @@ describe('translation', () => {
             expect(tu.isTranslationIdentifier('')).toBe(false);
         });
 
-        // Known quirk: only the second character of each delimiter is escaped, so the "+" of the end
-        // delimiter acts as a repeat operator and the check is looser than intended.
-        it('also accepts some values that are not properly delimited', () => {
+        it('accepts one character identifiers and identifiers that end in an underscore or dot', () => {
             const tu = C.Ch5TranslationUtility.getInstance();
-            expect(tu.translatorBeginKey).toBe('-\\+');
-            expect(tu.translatorEndKey).toBe('+\\-');
-            expect(tu.isTranslationIdentifier('-+abc-')).toBe(true);
             expect(tu.isTranslationIdentifier('-+a+-')).toBe(true);
             expect(tu.isTranslationIdentifier('-+greeting_+-')).toBe(true);
+            expect(tu.isTranslationIdentifier('-+greeting.+-')).toBe(true);
+        });
+
+        it('requires the whole end delimiter and nothing but identifier characters in between', () => {
+            const tu = C.Ch5TranslationUtility.getInstance();
+            expect(tu.isTranslationIdentifier('-+abc-')).toBe(false);
+            expect(tu.isTranslationIdentifier('-+abc++-')).toBe(false);
+            expect(tu.isTranslationIdentifier('-+a b+-')).toBe(false);
+            expect(tu.valuesToTranslation('-+abc-')).toBeNull();
+        });
+
+        it('exposes the delimiters escaped for use in a regular expression', () => {
+            const tu = C.Ch5TranslationUtility.getInstance();
+            expect(tu.translatorBeginKey).toBe('\\-\\+');
+            expect(tu.translatorEndKey).toBe('\\+\\-');
         });
 
         it('strips the delimiters', () => {
@@ -137,6 +147,25 @@ describe('translation', () => {
             expect(tu.translatedValue('{{greeting}}')).toBe('Hello');
         });
 
+        it.each([
+            ['((', '))'],
+            ['[[', ']]'],
+            ['**', '**'],
+            ['$', '$'],
+            ['t(', ')'],
+            ['\\', '/'],
+        ])('works with the delimiters %s and %s', (begin, end) => {
+            C.registerTranslationInterface(fakeTranslator({ greeting: 'Hello', a: 'A', 'menu.': 'Menu' }) as any, begin, end);
+            const tu = C.Ch5TranslationUtility.getInstance();
+            expect(tu.translatedValue(`${begin}greeting${end}`)).toBe('Hello');
+            expect(tu.translatedValue(`${begin}a${end}`)).toBe('A');
+            expect(tu.translatedValue(`${begin}menu.${end}`)).toBe('Menu');
+            expect(tu.stripDownTranslationCharacters(`${begin}greeting${end}`)).toBe('greeting');
+            expect(tu.isTranslationIdentifier('-+greeting+-')).toBe(false);
+            expect(tu.isTranslationIdentifier(`${begin}greeting`)).toBe(false);
+            expect(tu.isTranslationIdentifier(`x${begin}greeting${end}`)).toBe(false);
+        });
+
         it('keeps the defaults when only one delimiter is given or one is blank', () => {
             C.registerTranslationInterface(fakeTranslator({ greeting: 'Hello' }) as any, '{{');
             C.registerTranslationInterface(fakeTranslator({ greeting: 'Hello' }) as any, '{{', '  ');
@@ -174,10 +203,20 @@ describe('translation', () => {
             expect(C.getState('s', 'language_changed')).toBe('de');
         });
 
-        // Known quirk: with no language anywhere an undefined value is published, which the bridge cannot handle
-        it('throws when neither the translator nor the caller knows the language', () => {
+        it('publishes nothing when neither the translator nor the caller knows the language', () => {
             C.registerTranslationInterface(fakeTranslator({}) as any);
-            expect(() => C.triggerTranslation()).toThrow(TypeError);
+            const cb = vi.fn();
+            C.subscribeState('s', C.languageChangedSignalName, cb);
+            expect(() => C.triggerTranslation()).not.toThrow();
+            expect(() => C.triggerTranslation('')).not.toThrow();
+            expect(cb.mock.calls).toEqual([['']]);
+            expect(C.getState('s', 'language_changed')).toBeNull();
+        });
+
+        it('triggerTranslation falls back to the language passed in', () => {
+            C.registerTranslationInterface(fakeTranslator({}) as any);
+            C.triggerTranslation('it');
+            expect(C.getState('s', 'language_changed')).toBe('it');
         });
     });
 });

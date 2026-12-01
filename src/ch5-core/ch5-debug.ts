@@ -86,7 +86,8 @@ export class Ch5Debug {
 
     public static enableAll() {
         for (const prop in Ch5Debug._config) {
-            if (Ch5Debug._config.hasOwnProperty(prop)){
+            // only the on/off keys; entries such as the log level keep their value
+            if (Ch5Debug._config.hasOwnProperty(prop) && typeof Ch5Debug._config[prop] === 'boolean'){
                 Ch5Debug._config[prop] = true;
             }
         }
@@ -94,7 +95,7 @@ export class Ch5Debug {
 
     public static disableAll() {
         for (const prop in Ch5Debug._config) {
-            if (Ch5Debug._config.hasOwnProperty(prop)){
+            if (Ch5Debug._config.hasOwnProperty(prop) && typeof Ch5Debug._config[prop] === 'boolean'){
                 Ch5Debug._config[prop] = false;
             }
         }

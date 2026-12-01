@@ -98,7 +98,7 @@ export class Ch5Emulator {
         let cueSigSubUpdate: Ch5SignalUpdateCallback<boolean> | Ch5SignalUpdateCallback<number> | Ch5SignalUpdateCallback<string> | Ch5SignalUpdateCallback<object>;
 
         if (isUndefined(cue.event)) {
-            throw new Error('Property "signal" is not set in cue.');
+            throw new Error('Property "event" is not set in cue.');
         }
 
         if (isUndefined(cue.actions) || typeof cue.actions.forEach !== "function") {
@@ -140,7 +140,7 @@ export class Ch5Emulator {
                     };
                     cueSignal.subscribe(cueSigSubUpdate);
                 } else {
-                    throw new Error(`Error processing boolean type signal named ${cueSignalName}`);
+                    throw new Error(`Error processing string type signal named ${cueSignalName}`);
                 }
                 break;
             case 'n':  // ts-lint:disable-line:no-switch-case-fall-through
@@ -158,7 +158,7 @@ export class Ch5Emulator {
                     };
                     cueSignal.subscribe(cueSigSubUpdate);
                 } else {
-                    throw new Error(`Error processing boolean type signal named ${cueSignalName}`);
+                    throw new Error(`Error processing numeric type signal named ${cueSignalName}`);
                 }
                 break;
             case 'o':  // ts-lint:disable-line:no-switch-case-fall-through

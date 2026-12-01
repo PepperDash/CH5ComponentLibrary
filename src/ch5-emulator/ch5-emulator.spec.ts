@@ -56,7 +56,7 @@ describe('Ch5Emulator', () => {
         });
 
         it('rejects malformed cues', () => {
-            expect(() => load([{ type: 'b', trigger: true, actions: [] }])).toThrow('Property "signal" is not set in cue.');
+            expect(() => load([{ type: 'b', trigger: true, actions: [] }])).toThrow('Property "event" is not set in cue.');
             expect(() => load([{ type: 'b', event: 'e', trigger: true }])).toThrow('Property "actions" is not set in cue.');
             expect(() => load([{ type: 'x', event: 'e', trigger: true, actions: [] }])).toThrow('Invalid cue type: x');
         });
