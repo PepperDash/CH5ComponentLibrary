@@ -268,8 +268,6 @@ describe('resynchronization (Csig.State_Synchronization)', () => {
 
     describe('Ch5Resync.checkIfStateShouldBeIncluded', () => {
         // Ch5Resync is not exported from the package, so it is reached through its own module.
-        // This only works because beforeEach already loaded the library: ch5-resync and ch5-core import
-        // each other, and loading ch5-resync first fails.
         it('excludes the synchronization state itself and the given prefixes', async () => {
             const { Ch5Resync } = await import('./ch5-resync');
             const prefixes = { excludePrefixes: ['Csig.', 'local.'] };

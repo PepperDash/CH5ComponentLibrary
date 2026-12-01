@@ -13,7 +13,7 @@ import { Ch5SignalBehaviorSubject } from "./ch5-signal-behavior-subject";
 import { TSignal } from './types/signal.type';
 import { Ch5SignalErrorCallback, Ch5SignalUpdateCallback } from './types/callbacks';
 import { Ch5Resync } from "../ch5-resync/ch5-resync";
-import { subscribeState } from '.';
+import { subscribeState } from './utility-functions/subscribe-signal';
 import { ResetEventNames } from "../ch5-resync/models/ch5-resync-reset-event-names-enum";
 import { ICh5ExcludePrefixesModel } from "../ch5-resync/models/ch5-exclude-prefixes-model";
 import { IResynchronizationRequestModel } from "../ch5-resync/models/resynchronization-request-model";
