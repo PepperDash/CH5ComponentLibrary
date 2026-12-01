@@ -5,12 +5,12 @@
 // Use of this source code is subject to the terms of the Crestron Software License Agreement
 // under which you licensed this source code.
 
-import { Ch5SignalFactory } from "../ch5-core";
+import { Ch5SignalFactory } from "../ch5-core/ch5-signal-factory";
 import { ICh5StatesAtDefaultValueModel } from "./models/ch5-states-at-default-value-model";
 import { ICh5ExcludePrefixesModel } from "./models/ch5-exclude-prefixes-model";
 import { ICh5ClearRangeDataModel } from "./models/ch5-clear-range-data-model";
 import { Ch5ResyncConstants } from "./models/ch5-resync-constants";
-import { Ch5Debug } from "../ch5-core";
+import { Ch5Debug } from "../ch5-core/ch5-debug";
 import { ResetEventNames } from "./models/ch5-resync-reset-event-names-enum";
 
 /**
