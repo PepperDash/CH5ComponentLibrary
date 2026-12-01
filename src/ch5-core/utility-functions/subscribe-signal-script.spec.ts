@@ -212,10 +212,23 @@ describe('subscribeStateScript', () => {
             C.publishEvent('s', 'key', 'volume');
             C.subscribeStateScript('{{s.num}} + 1', cb as any, 'dflt');
             expect(cb).toHaveBeenLastCalledWith(22);
+            ([['2.5', 3.5], ['-3', -2], ['+3', 4], ['.5', 1.5], ['007', 8], ['-0.25', 0.75]] as const).forEach(([text, sum]) => {
+                C.publishEvent('s', 'num', text);
+                expect(cb, text).toHaveBeenLastCalledWith(sum);
+            });
             C.subscribeStateScript("{{s.flag}} ? 'a' : 'b'", cb as any, 'dflt');
             expect(cb).toHaveBeenLastCalledWith('b');
             C.subscribeStateScript('({ volume: 5 }).{{s.key}}', cb as any, 'dflt');
             expect(cb).toHaveBeenLastCalledWith(5);
+        });
+
+        it('shows text that is a plain number unchanged inside a string', () => {
+            const cb = vi.fn();
+            C.subscribeStateScript("'{{s.num}}' + \"{{s.num}}\" + `{{s.num}}`", cb as any, 'dflt');
+            ['2.5', '-3', '+3', '.5', '5.', '1e5', '1-1', '--1', '1.2.3'].forEach(text => {
+                C.publishEvent('s', 'num', text);
+                expect(cb, text).toHaveBeenLastCalledWith(text + text + text);
+            });
         });
 
         it('no longer treats backslash sequences in a value as escapes', () => {

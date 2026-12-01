@@ -188,6 +188,8 @@ describe('Ch5SignalBridge (sending to the native side)', () => {
             const sentBefore = sendCalls(js);
             expect(() => C.publishEvent('s', 'a', undefined as any)).not.toThrow();
             expect(() => C.publishEvent('o', 'a', (() => undefined) as any)).not.toThrow();
+            expect(() => C.publishEvent('s', 'a', Symbol('x') as any)).not.toThrow();
+            expect(() => new C.Ch5SignalBridge().publish('a', Symbol('x') as any)).not.toThrow();
             expect(sendCalls(js)).toEqual(sentBefore);
         });
 

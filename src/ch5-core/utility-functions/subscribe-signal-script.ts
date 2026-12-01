@@ -147,15 +147,23 @@ function _callbackForSignalScriptOnSignalUpdate(signalTokens: Set<string>,
 /**
  * The text that stands in for a signal value in the script.
  *
- * Numbers and booleans are written as they are. In any other value every character except letters and digits is
- * written as a \uXXXX escape. Inside a string in the script that gives back the original character, so the value
- * shows up unchanged. Outside a string the value can be no more than a single name or number: it cannot contain
- * an operator, a bracket, a quote or a space, so whatever a signal holds cannot run as code.
+ * Numbers and booleans are written as they are, and so is text that is a plain number such as 2.5 or -3. In any
+ * other value every character except letters and digits is written as a \uXXXX escape. Inside a string in the
+ * script that gives back the original character, so the value shows up unchanged. Outside a string the value can
+ * be no more than a single name or number: it cannot contain an operator, a bracket, a quote or a space, so
+ * whatever a signal holds cannot run as code.
+ *
+ * A value can still be a name. A template that itself calls or looks up whatever a signal names, for example
+ * {{s.fn}}(...), lets that signal pick any function. Do not write templates like that.
  */
 function _signalValueAsScriptText(sigVal: any): string {
     if (typeof sigVal === 'number' || typeof sigVal === 'boolean') {
         return String(sigVal);
     }
-    return String(sigVal).replace(/[^A-Za-z0-9]/g,
+    const text = String(sigVal);
+    if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(text)) {
+        return text;
+    }
+    return text.replace(/[^A-Za-z0-9]/g,
         (ch: string) => '\\u' + ('0000' + ch.charCodeAt(0).toString(16)).slice(-4));
 }
